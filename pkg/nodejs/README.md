@@ -6,7 +6,8 @@ no runtime npm dependencies. It is separate from LiveKit's server administration
 
 ## Status and coverage
 
-Windows x64 was validated locally with Node.js 22.14.0, MSVC, and native SDK 0.7.0.
+The offline suite passed on Windows x64 with Node.js 22.14.0, MSVC, and native SDK 0.8.0.
+See [the validation record](TESTING.md) for the earlier server tests with SDK 0.7.0.
 The package declares Node.js 20+, but other Node.js versions and Electron have not been tested.
 GNU/Linux, macOS, mobile, and browser targets are not validated or supported by this binding.
 Node-API compatibility does not establish core SDK platform support.
