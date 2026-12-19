@@ -20,6 +20,7 @@ add_executable(
   data_track_packet_test.cpp
   reconnect_policy_test.cpp
   signal_url_test.cpp
+  subscriber_track_sid_test.cpp
   token_source_test.cpp
   ${LIVEKIT_CLIENT_ROOT}/src/core/detail/signal_url.cpp
   ${LIVEKIT_CLIENT_ROOT}/src/core/detail/uri.cpp

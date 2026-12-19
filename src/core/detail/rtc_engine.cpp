@@ -21,6 +21,7 @@
 #include "internals.h"
 #include "rtc_session.h"
 #include "signal_client.h"
+#include "subscriber_track_sid.h"
 #include "tracing.h"
 
 #include "rtc_base/crypto_random.h"
@@ -2182,18 +2183,16 @@ void RtcEngine::OnTrack(PeerTransport::Target target,
 	}
 	auto track = receiver->track();
 	if (track) {
-		std::string track_sid = track->id();
+		const auto track_id = track->id();
+		const auto stream_ids = receiver->stream_ids();
+		std::string track_sid;
 		std::string previous_sid;
 		const auto mid = transceiver->mid();
 		const auto receiver_id = receiver->id();
 		{
 			std::lock_guard<std::mutex> guard(subscriber_tracks_mutex_);
-			if (mid) {
-				const auto mapped = subscriber_mid_to_track_sid_.find(*mid);
-				if (mapped != subscriber_mid_to_track_sid_.end() && !mapped->second.empty()) {
-					track_sid = mapped->second;
-				}
-			}
+			track_sid = detail::ResolveSubscriberTrackSid(subscriber_mid_to_track_sid_, mid,
+			                                              stream_ids, track_id);
 			auto& attached_sid = subscriber_receiver_track_sids_[receiver_id];
 			if (!attached_sid.empty() && attached_sid != track_sid) {
 				previous_sid = attached_sid;
