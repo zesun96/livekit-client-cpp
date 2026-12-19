@@ -283,6 +283,13 @@ void WebSocketLogCallback(int level, const char* line) {
 
 } // namespace
 
+#if defined(LLLF_LOG_CONTEXT_AWARE) && LWS_MAX_SMP == 1
+void ConfigureWebSocketLogContext(lws_log_cx& context) {
+	context.u.emit = WebSocketLogCallback;
+	context.lll_flags = static_cast<uint32_t>(ToWebSocketMask(GetLogOptions().websocket_level));
+}
+#endif
+
 bool IsLogEnabled(LogLevel level, LogSource source) noexcept {
 	try {
 		if (level == LogLevel::Off) {

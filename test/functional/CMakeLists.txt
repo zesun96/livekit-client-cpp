@@ -12,6 +12,7 @@ add_executable(
   participant_state_test.cpp
   preconnect_audio_buffer_test.cpp
   public_api_test.cpp
+  signal_client_test.cpp
   video_frame_format_test.cpp
   video_frame_converter_test.cpp
   track_stats_test.cpp

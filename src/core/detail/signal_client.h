@@ -162,6 +162,8 @@ public:
 	uint32_t NextRequestId();
 
 private:
+	friend class SignalClientTest;
+
 	bool init();
 	void sendRequest(livekit::SignalRequest& request, bool from_queue = false);
 	void onWsMessage(const WebsocketData& data);
