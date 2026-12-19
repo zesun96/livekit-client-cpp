@@ -16,7 +16,7 @@
  */
 
 #include "uri.h"
-#include "strings.h"
+#include "string_extensions.h"
 
 #include <algorithm>
 #include <limits>

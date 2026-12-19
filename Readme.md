@@ -7,7 +7,7 @@ A C++20 client SDK for [LiveKit](https://livekit.io/), with a native C++ API and
 | Platform | Status |
 | --- | --- |
 | Microsoft Windows | Supported; prebuilt DLLs guarantee the C ABI only |
-| GNU/Linux | Planned |
+| GNU/Linux | x86-64 source builds with GCC and X11 |
 | Apple macOS | Planned |
 | iOS | Planned |
 | Android | Planned |
@@ -45,8 +45,63 @@ See [SDK features](docs/FEATURES.md) for capability boundaries and advanced beha
 
 ## Quick start
 
-The project currently targets Visual Studio 2022 (`v143`) on Windows. A source build needs CMake,
-vcpkg, a configuration-matching libwebrtc package, and the sibling `media-capture` source tree.
+Run the commands from the SDK repository root. Both platforms use C++20, CMake, a matching
+libwebrtc package, and the [media-capture](https://github.com/zesun96/media-capture) source tree
+checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another location.
+
+### GNU/Linux x86-64
+
+The Release build was tested on Ubuntu 26.10 with GCC 15, Protobuf 3.21.12, and
+`media-capture` revision `c901af5`. Use matching versions of `protoc` and `libprotobuf`.
+Install the build tools and development libraries on Ubuntu with the following command.
+
+```bash
+sudo apt install build-essential binutils cmake ninja-build git curl unzip pkg-config \
+  protobuf-compiler libprotobuf-dev libwebsockets-dev libuv1-dev libssl-dev libcap-dev zlib1g-dev \
+  libasound2-dev libpulse-dev libx11-dev libxext-dev libxfixes-dev libxtst-dev libxinerama-dev
+```
+
+Download and verify the [H264-enabled WebRTC package for Linux x64](https://github.com/livekit/rust-sdks/releases/tag/webrtc-b9233c3-2).
+If you already have this package, set `LIBWEBRTC_ROOT` in the CMake command to the directory containing
+`include/` and `lib/libwebrtc.a`.
+
+```bash
+mkdir -p out/deps
+archive=out/deps/webrtc-linux-x64-release.zip
+sha256=7beecb1da2357e33275e2636492ef5fe5153ab41fd397f4b80cd533e043e4d05
+curl -fL -o "$archive" \
+  https://github.com/livekit/rust-sdks/releases/download/webrtc-b9233c3-2/webrtc-linux-x64-release.zip &&
+  echo "$sha256  $archive" | sha256sum -c - &&
+  unzip -q "$archive" -d out/deps
+```
+
+Build the shared library, run the unit tests, and install it under the current user's home directory.
+
+```bash
+build=out/build/linux-x64-release
+cmake -S . -B "$build" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DCMAKE_INSTALL_LIBDIR=lib \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DLIBWEBRTC_ROOT="$PWD/out/deps/linux-x64-release" -DLIBWEBRTC_USE_H264=ON \
+  -DMEDIA_CAPTURE_ROOT="$PWD/../media-capture" -DBUILD_SHARED_LIBS=ON \
+  -DBUILD_EXAMPLES=OFF -DBUILD_TEST=ON -DBUILD_FUNCTIONAL_TESTS=ON \
+  -DBUILD_INTEGRATION_TESTS=OFF
+cmake --build "$build" --parallel 4
+ctest --test-dir "$build" -L unit --output-on-failure
+cmake --install "$build"
+```
+
+Run `ctest --test-dir "$build" -L functional --output-on-failure` in a session with a working
+X11 or XWayland display. The screen-source tests enumerate monitors and windows through X11.
+
+The installation provides `~/.local/lib/liblivekitclient.so` and headers under
+`~/.local/include/livekit`. Configure a consumer with `-DCMAKE_PREFIX_PATH="$HOME/.local"`,
+call `find_package(LiveKitClient CONFIG REQUIRED)`, and link `LiveKitClient::livekitclient`.
+
+### Windows x64
+
+The Windows build uses Visual Studio 2022 (`v143`) and vcpkg.
 Build the required `/MD` Release and `/MDd` Debug libwebrtc packages with
 [`zesun96/webrtc-build`](https://github.com/zesun96/webrtc-build):
 
@@ -206,7 +261,8 @@ through Swift Package Manager. Build the matching `livekitclient` shared library
 `./pkg/swift/build.ps1 -Action test` from the repository root for offline tests and example builds.
 See the [Swift examples](pkg/swift/Examples/README.md) for feature scenarios and the opt-in
 two-participant data/RPC test. Windows x64 builds and 15 offline tests have passed; server
-integration and physical capture remain unvalidated. Linux and macOS await the native SDK ports.
+integration and physical capture remain unvalidated. The Swift binding has not been validated
+on Linux or macOS.
 
 See the [binding API support matrix](pkg/README.md) for feature
 coverage and the status of other language bindings.

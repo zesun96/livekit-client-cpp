@@ -22,8 +22,8 @@
 #include <string>
 #include <vector>
 
-#ifndef _LKC_CORE_DETAIL_STRINGS_H_
-#define _LKC_CORE_DETAIL_STRINGS_H_
+#ifndef _LKC_CORE_DETAIL_STRING_EXTENSIONS_H_
+#define _LKC_CORE_DETAIL_STRING_EXTENSIONS_H_
 
 namespace livekit {
 namespace core {
@@ -119,4 +119,4 @@ struct StringExtensions final {
 } // namespace core
 } // namespace livekit
 
-#endif // _LKC_CORE_DETAIL_STRINGS_H_
+#endif // _LKC_CORE_DETAIL_STRING_EXTENSIONS_H_
