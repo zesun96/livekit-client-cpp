@@ -128,22 +128,31 @@ if(USE_SYSTEM_ABSL)
   find_package(absl CONFIG REQUIRED)
 endif()
 
-find_package(libwebsockets CONFIG REQUIRED)
-find_package(libuv CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 
-if(TARGET websockets_shared)
-  set(LKC_LIBWEBSOCKETS_TARGET websockets_shared)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(LIBWEBSOCKETS REQUIRED IMPORTED_TARGET libwebsockets)
+  pkg_check_modules(LIBUV REQUIRED IMPORTED_TARGET libuv)
+  set(LKC_LIBWEBSOCKETS_TARGET PkgConfig::LIBWEBSOCKETS)
+  set(LKC_LIBUV_TARGET PkgConfig::LIBUV)
 else()
-  set(LKC_LIBWEBSOCKETS_TARGET websockets)
-endif()
-
-if (NOT WIN32)
-  pkg_check_modules(LIBWEBSOCKETS REQUIRED libwebsockets)
+  find_package(libwebsockets CONFIG REQUIRED)
+  find_package(libuv CONFIG REQUIRED)
+  if(TARGET websockets_shared)
+    set(LKC_LIBWEBSOCKETS_TARGET websockets_shared)
+  else()
+    set(LKC_LIBWEBSOCKETS_TARGET websockets)
+  endif()
+  set(LKC_LIBUV_TARGET libuv::uv_a)
 endif()
 
 if(USE_SYSTEM_PROTOBUF)
-  find_package(Protobuf CONFIG REQUIRED)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Protobuf MODULE REQUIRED)
+  else()
+    find_package(Protobuf CONFIG REQUIRED)
+  endif()
 else()
   if (NOT TARGET probobuf)
     add_subdirectory(deps/probobuf EXCLUDE_FROM_ALL)
@@ -287,13 +296,34 @@ add_library (livekitclient
 add_library(LiveKitClient::livekitclient ALIAS livekitclient)
 target_compile_features(livekitclient PUBLIC cxx_std_20)
 
-protobuf_generate(
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Preserve logger/options.pb.* relative to the single protocol import root.
+  if(NOT TARGET protobuf::protoc)
+    message(FATAL_ERROR "Install protobuf-compiler or set Protobuf_PROTOC_EXECUTABLE")
+  endif()
+  set(lkc_generated_proto)
+  foreach(proto IN LISTS LK_PROTO_FILES)
+    file(RELATIVE_PATH relative_proto "${LK_PROTO_PATH}" "${proto}")
+    string(REGEX REPLACE "[.]proto$" "" stem "${relative_proto}")
+    list(APPEND lkc_generated_proto
+      "${PROTO_BINARY_DIR}/${stem}.pb.cc" "${PROTO_BINARY_DIR}/${stem}.pb.h")
+  endforeach()
+  add_custom_command(
+    OUTPUT ${lkc_generated_proto}
+    COMMAND protobuf::protoc "--cpp_out=${PROTO_BINARY_DIR}"
+      "--proto_path=${LK_PROTO_PATH}" "--proto_path=${Protobuf_INCLUDE_DIR}" ${LK_PROTO_FILES}
+    DEPENDS protobuf::protoc ${LK_PROTO_FILES}
+    VERBATIM)
+  target_sources(livekit_proto PRIVATE ${lkc_generated_proto})
+else()
+  protobuf_generate(
     TARGET livekit_proto
-    PROTOS ${LK_PROTO_FILES} 
+    PROTOS ${LK_PROTO_FILES}
     APPEND_PATH ${LK_PROTO_PATH}
     IMPORT_DIRS ${LK_PROTO_PATH}
     PROTOC_OUT_DIR ${PROTO_BINARY_DIR}
-)
+  )
+endif()
 
 target_include_directories(
   livekitclient
@@ -306,14 +336,19 @@ target_include_directories(
 )
 target_include_directories(livekitclient PRIVATE
   ${PROJECT_SOURCE_DIR}/src/core/detail
-  ${libwebrtc_SOURCE_DIR}/include/third_party/boringssl/src/include
+  $<$<NOT:$<PLATFORM_ID:Linux>>:${libwebrtc_SOURCE_DIR}/include/third_party/boringssl/src/include>
   ${libwebrtc_SOURCE_DIR}/include/third_party/libyuv/include
 )
 target_include_directories(livekitclient PRIVATE ${PROTOBUF_INCLUDE_DIRS})
 
 target_link_directories(livekitclient PRIVATE ${libwebrtc_SOURCE_DIR}/lib)
-target_link_libraries(livekitclient PRIVATE webrtc)
-target_link_libraries(livekitclient PRIVATE protobuf::libprotobuf)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Resolve the generated messages against the runtime matching protoc before the
+  # linker searches libwebrtc.a, which may contain an incompatible Protobuf.
+  target_link_libraries(livekitclient PRIVATE protobuf::libprotobuf webrtc)
+else()
+  target_link_libraries(livekitclient PRIVATE webrtc protobuf::libprotobuf)
+endif()
 target_link_libraries(livekitclient PRIVATE $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>)
 target_link_libraries(livekitclient PRIVATE ZLIB::ZLIB)
 target_link_libraries(livekitclient PRIVATE
@@ -324,7 +359,12 @@ target_link_libraries(livekitclient PRIVATE
   $<INSTALL_INTERFACE:media_capture::camera>
   $<INSTALL_INTERFACE:media_capture::screen>)
 #target_link_libraries(livekitclient PRIVATE absl::strings absl::string_view)
-target_link_libraries(livekitclient PRIVATE ${LKC_LIBWEBSOCKETS_TARGET} libuv::uv_a)
+target_link_libraries(livekitclient PRIVATE ${LKC_LIBWEBSOCKETS_TARGET} ${LKC_LIBUV_TARGET})
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  include(cmake/LinuxWebRTC.cmake)
+  lkc_configure_linux_webrtc(livekitclient)
+endif()
 
 if(LIBWEBRTC_USE_H264)
   target_compile_definitions(livekitclient PUBLIC WEBRTC_USE_H264)
