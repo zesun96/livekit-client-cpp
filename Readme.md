@@ -52,7 +52,9 @@ checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another locat
 ### GNU/Linux x86-64
 
 The Release build was tested on Ubuntu 26.10 with GCC 15, Protobuf 3.21.12, and
-`media-capture` revision `c901af5`. Use matching versions of `protoc` and `libprotobuf`.
+`media-capture` revision `a7f173b`. Use matching versions of `protoc` and `libprotobuf`.
+For USB cameras, use a device that supports a raw V4L2 format such as YUYV. The capture
+backend cannot decode MJPEG-only input.
 Install the build tools and development libraries on Ubuntu with the following command.
 
 ```bash
