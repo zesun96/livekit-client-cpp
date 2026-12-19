@@ -11,6 +11,24 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-19
+
+### Added
+
+- 2026-12-19: Enable Linux x86-64 source builds of the C++ SDK and document installation on Ubuntu ([#140](https://github.com/zesun96/livekit-client-cpp/pull/140)) ([5651fcf](https://github.com/zesun96/livekit-client-cpp/commit/5651fcf0deac76782ff0ac5b927788b696b3d4d2)).
+- 2026-10-31: Add a Node.js RTC client binding with TypeScript declarations and integration tests ([#139](https://github.com/zesun96/livekit-client-cpp/pull/139)) ([3ce5f66](https://github.com/zesun96/livekit-client-cpp/commit/3ce5f66560456c90b8728834e869f65ec68aed39)).
+- 2026-10-15: Add Rust bindings and examples for the C ABI ([#136](https://github.com/zesun96/livekit-client-cpp/pull/136)) ([21cf05a](https://github.com/zesun96/livekit-client-cpp/commit/21cf05a5d3a54180c3cb0e98c21d2d868753a1ce)).
+
+### Changed
+
+- 2026-12-19: Align the native SDK, vcpkg manifest, Python, .NET, Java, Node.js and Rust package versions at 0.8.0. Use [media-capture a7f173b](https://github.com/zesun96/media-capture/commit/a7f173b27f433487709c0eba7e48d99c874b46bc) for raw V4L2 input negotiation to prevent corrupted video on Linux cameras that default to MJPEG ([#143](https://github.com/zesun96/livekit-client-cpp/pull/143)) ([2d9eccf](https://github.com/zesun96/livekit-client-cpp/commit/2d9eccfcf16184f54decaa9f144f87256772cbe7)).
+- 2026-10-15: Document when to generate the release changelog ([#137](https://github.com/zesun96/livekit-client-cpp/pull/137)) ([243cf07](https://github.com/zesun96/livekit-client-cpp/commit/243cf0737b9433c3c7817d986c18b87d4aace546)).
+
+### Fixed
+
+- 2026-12-19: Resolve the current track SID when a subscriber reuses a WebRTC receiver after republishing. Explicit MID mappings still take precedence ([#142](https://github.com/zesun96/livekit-client-cpp/pull/142)) ([9699fb0](https://github.com/zesun96/livekit-client-cpp/commit/9699fb0e0d07b0f94acae9415dd6254549e15d96)).
+- 2026-12-19: Isolate WebSocket logging across rooms to prevent concurrent access to shared log reference counts on single-threaded libwebsockets builds ([#141](https://github.com/zesun96/livekit-client-cpp/pull/141)) ([498a622](https://github.com/zesun96/livekit-client-cpp/commit/498a622f51c6afc479f70ee0fcca0ca9ffb36c54)).
+
 ## [0.7.0] - 2026-10-14
 
 ### Added
@@ -211,7 +229,8 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 - 2025-04-08: Fix  serialize crash when sdp is empty; ([#30](https://github.com/zesun96/livekit-client-cpp/pull/30)) ([e1a34c2](https://github.com/zesun96/livekit-client-cpp/commit/e1a34c2b92ff178c59cb9a22fe38df86d4791fdf)).
 - 2025-01-19: fix lock conflict dependencies on OpenSSL introducing both WebSocket and WebRTC dependencies; ([#17](https://github.com/zesun96/livekit-client-cpp/pull/17)) ([fc20699](https://github.com/zesun96/livekit-client-cpp/commit/fc206995dc383a2e36c6c5f75faf62fde8a84eea)).
 
-[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.4.0...v0.5.0
