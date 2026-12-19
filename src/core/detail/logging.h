@@ -15,6 +15,8 @@
 #include <sstream>
 #include <string>
 
+struct lws_log_cx;
+
 namespace livekit::core::detail {
 
 bool IsLogEnabled(LogLevel level, LogSource source) noexcept;
@@ -24,6 +26,7 @@ void EmitLog(LogLevel level, LogSource source, std::string message, const char* 
 void StartBackendLogging();
 void RefreshBackendLogging();
 void StopBackendLogging();
+void ConfigureWebSocketLogContext(lws_log_cx& context);
 
 class LogMessage {
 public:

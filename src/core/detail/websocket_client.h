@@ -64,6 +64,8 @@ public:
 	void set_event_cb(const std::function<void(enum EventCode, EventReason)>& cb);
 
 private:
+	friend class SignalClientTest;
+
 	static int callback_wrapper(struct lws* wsi, enum lws_callback_reasons reason, void* user,
 	                            void* in, size_t len);
 
@@ -93,6 +95,9 @@ private:
 	std::vector<std::uint8_t> rx_message_buffer_;
 	WebsocketDataType rx_message_type_ = WebsocketDataType::Unknown;
 	std::atomic<bool> conn_established_ = false;
+#if defined(LLLF_LOG_CONTEXT_AWARE) && LWS_MAX_SMP == 1
+	lws_log_cx_t log_context_{};
+#endif
 	struct lws_context* context_ = nullptr;
 	struct lws* wsi_ = nullptr;
 	std::atomic<bool> stop_ = false;

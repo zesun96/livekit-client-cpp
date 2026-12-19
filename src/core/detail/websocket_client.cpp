@@ -97,6 +97,12 @@ WebsocketClient::WebsocketClient(const WebsocketConnectionOptions& connection_op
 	memset(&info, 0, sizeof(info));
 
 	info.port = CONTEXT_PORT_NO_LISTEN; // We don't run a server
+#if defined(LLLF_LOG_CONTEXT_AWARE) && LWS_MAX_SMP == 1
+	// Single-threaded LWS builds do not lock the default, process-wide log refcount.
+	// Each room owns a separate service thread and must own its log context as well.
+	detail::ConfigureWebSocketLogContext(log_context_);
+	info.log_cx = &log_context_;
+#endif
 	info.protocols = protocols;
 	info.gid = -1;
 	info.uid = -1;
@@ -355,6 +361,10 @@ int WebsocketClient::handle_callback(struct lws* wsi, enum lws_callback_reasons 
 void WebsocketClient::run_service_loop() {
 	LKC_LOG_DEBUG << "WebSocket service loop started";
 	while (!stop_) {
+#if defined(LLLF_LOG_CONTEXT_AWARE) && LWS_MAX_SMP == 1
+		// Apply log-level changes on the service thread that uses this context.
+		detail::ConfigureWebSocketLogContext(log_context_);
+#endif
 		lws_service(context_, 10);
 	}
 	LKC_LOG_DEBUG << "WebSocket service loop stopped";
