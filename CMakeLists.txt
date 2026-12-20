@@ -4,7 +4,7 @@
 # ----------------------------------------------------------------------------
 cmake_minimum_required (VERSION 3.15)
 
-set(LKC_VERSION 0.8.0)
+set(LKC_VERSION 0.8.1)
 cmake_policy(SET CMP0091 NEW)
 set(LKC_MSVC_RUNTIME "dynamic" CACHE STRING
   "MSVC runtime linkage: static (/MT, /MTd) or dynamic (/MD, /MDd)")
@@ -104,7 +104,9 @@ include(FetchContent)
 include(cmake/Dependencies.cmake)
 include(cmake/FindWebRTC.cmake)
 
-if(USE_SYSTEM_MEDIA_CAPTURE)
+if(ANDROID AND NOT USE_SYSTEM_MEDIA_CAPTURE)
+  add_subdirectory(pkg/android/media)
+elseif(USE_SYSTEM_MEDIA_CAPTURE)
   find_package(media-capture CONFIG REQUIRED)
 elseif(EXISTS "${MEDIA_CAPTURE_ROOT}/CMakeLists.txt")
   set(MEDIA_CAPTURE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -130,7 +132,9 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(ANDROID)
+  include(cmake/AndroidClient.cmake)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(LIBWEBSOCKETS REQUIRED IMPORTED_TARGET libwebsockets)
   pkg_check_modules(LIBUV REQUIRED IMPORTED_TARGET libuv)
@@ -148,7 +152,14 @@ else()
 endif()
 
 if(USE_SYSTEM_PROTOBUF)
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  if(ANDROID)
+    set(Protobuf_INCLUDE_DIR "${LKC_ANDROID_PREFIX}/include")
+    set(Protobuf_INCLUDE_DIRS "${Protobuf_INCLUDE_DIR}")
+    add_library(protobuf::libprotobuf STATIC IMPORTED)
+    set_target_properties(protobuf::libprotobuf PROPERTIES
+      IMPORTED_LOCATION "${LKC_ANDROID_PREFIX}/lib/libprotobuf.a"
+      INTERFACE_INCLUDE_DIRECTORIES "${Protobuf_INCLUDE_DIR}")
+  elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(Protobuf MODULE REQUIRED)
   else()
     find_package(Protobuf CONFIG REQUIRED)
@@ -296,7 +307,7 @@ add_library (livekitclient
 add_library(LiveKitClient::livekitclient ALIAS livekitclient)
 target_compile_features(livekitclient PUBLIC cxx_std_20)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Preserve logger/options.pb.* relative to the single protocol import root.
   if(NOT TARGET protobuf::protoc)
     message(FATAL_ERROR "Install protobuf-compiler or set Protobuf_PROTOC_EXECUTABLE")
@@ -336,13 +347,13 @@ target_include_directories(
 )
 target_include_directories(livekitclient PRIVATE
   ${PROJECT_SOURCE_DIR}/src/core/detail
-  $<$<NOT:$<PLATFORM_ID:Linux>>:${libwebrtc_SOURCE_DIR}/include/third_party/boringssl/src/include>
+  $<$<NOT:$<PLATFORM_ID:Linux,Android>>:${libwebrtc_SOURCE_DIR}/include/third_party/boringssl/src/include>
   ${libwebrtc_SOURCE_DIR}/include/third_party/libyuv/include
 )
 target_include_directories(livekitclient PRIVATE ${PROTOBUF_INCLUDE_DIRS})
 
 target_link_directories(livekitclient PRIVATE ${libwebrtc_SOURCE_DIR}/lib)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Resolve the generated messages against the runtime matching protoc before the
   # linker searches libwebrtc.a, which may contain an incompatible Protobuf.
   target_link_libraries(livekitclient PRIVATE protobuf::libprotobuf webrtc)
@@ -406,6 +417,10 @@ endif()
 
 if(LKC_ENABLE_VLD)
   lkc_enable_vld(livekitclient)
+endif()
+
+if(ANDROID)
+  lkc_configure_android(livekitclient)
 endif()
 
 # examples

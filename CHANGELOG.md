@@ -11,6 +11,24 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-20
+
+### Added
+
+- Experimental Android support for arm64-v8a and x86_64 on API 26 and later. The native
+  archive provides CMake packages for C and C++ consumers. The AAR includes Java 17
+  bindings, JNI libraries and the shared C++ runtime.
+- Android Camera2 capture, microphone capture and playback, system CA loading for secure
+  signaling, and a Surface adapter for an app-managed MediaProjection session.
+- Offline Android consumer checks and packaging checks for native exports and 16 KiB
+  ELF load alignment.
+
+### Fixed
+
+- Convert WebRTC's native microsecond timestamps to milliseconds when sampling RTP
+  statistics. This corrects upload and download bitrates across platforms and preserves
+  fractional milliseconds.
+
 ## [0.8.0] - 2026-12-19
 
 ### Added
@@ -229,7 +247,8 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 - 2025-04-08: Fix  serialize crash when sdp is empty; ([#30](https://github.com/zesun96/livekit-client-cpp/pull/30)) ([e1a34c2](https://github.com/zesun96/livekit-client-cpp/commit/e1a34c2b92ff178c59cb9a22fe38df86d4791fdf)).
 - 2025-01-19: fix lock conflict dependencies on OpenSSL introducing both WebSocket and WebRTC dependencies; ([#17](https://github.com/zesun96/livekit-client-cpp/pull/17)) ([fc20699](https://github.com/zesun96/livekit-client-cpp/commit/fc206995dc383a2e36c6c5f75faf62fde8a84eea)).
 
-[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.5.0...v0.6.0

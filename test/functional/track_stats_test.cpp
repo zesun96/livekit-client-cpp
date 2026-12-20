@@ -30,11 +30,11 @@ TEST(TrackStatsTest, NormalizesRtpStreamsAndReferencedStats) {
         {"id":"remote","type":"remote-inbound-rtp","jitter":0.004,
          "roundTripTime":0.025},
         {"id":"send","type":"outbound-rtp","kind":"video","rid":"h",
-         "timestamp":1000,"bytesSent":12000,"packetsSent":120,"packetsLost":2,
+         "timestamp":1000250,"bytesSent":12000,"packetsSent":120,"packetsLost":2,
          "frameWidth":1280,"frameHeight":720,"framesPerSecond":30,"framesSent":300,
          "qpSum":400,"codecId":"codec","remoteId":"remote",
          "encoderImplementation":"libvpx","qualityLimitationReason":"none"},
-        {"id":"receive","type":"inbound-rtp","mediaType":"audio","timestamp":1000,
+        {"id":"receive","type":"inbound-rtp","mediaType":"audio","timestamp":1000750,
          "bytesReceived":5000,"packetsReceived":50,"packetsLost":-1,"jitter":0.003,
          "audioLevel":0.4,"concealedSamples":12}
     ])");
@@ -43,6 +43,7 @@ TEST(TrackStatsTest, NormalizesRtpStreamsAndReferencedStats) {
 	const auto& send = snapshot.streams[0];
 	EXPECT_EQ(send.direction, RTCStatsDirection::Send);
 	EXPECT_EQ(send.kind, "video");
+	EXPECT_DOUBLE_EQ(send.timestamp_ms, 1000.25);
 	EXPECT_EQ(send.rid, "h");
 	EXPECT_EQ(send.bytes, 12000u);
 	EXPECT_EQ(send.frame_width, 1280u);
@@ -55,6 +56,7 @@ TEST(TrackStatsTest, NormalizesRtpStreamsAndReferencedStats) {
 
 	const auto& receive = snapshot.streams[1];
 	EXPECT_EQ(receive.direction, RTCStatsDirection::Receive);
+	EXPECT_DOUBLE_EQ(receive.timestamp_ms, 1000.75);
 	EXPECT_EQ(receive.kind, "audio");
 	EXPECT_EQ(receive.packets_lost, -1);
 	EXPECT_EQ(receive.concealed_samples, 12u);
@@ -63,27 +65,28 @@ TEST(TrackStatsTest, NormalizesRtpStreamsAndReferencedStats) {
 }
 
 TEST(TrackStatsTest, ComputesBitrateAcrossSamplesAndResetsDiscontinuities) {
+	// Raw libwebrtc timestamps below are in microseconds.
 	RTCStatsMonitor monitor;
 	auto first = monitor.Sample(
-	    R"([{"id":"send","type":"outbound-rtp","timestamp":1000,"bytesSent":1000}])");
+	    R"([{"id":"send","type":"outbound-rtp","timestamp":1000000,"bytesSent":1000}])");
 	ASSERT_EQ(first.streams.size(), 1u);
 	EXPECT_FALSE(first.streams[0].bitrate_bps.has_value());
 	EXPECT_TRUE(monitor.Sample("temporarily unavailable").Empty());
 
 	auto second = monitor.Sample(
-	    R"([{"id":"send","type":"outbound-rtp","timestamp":3000,"bytesSent":6000}])");
+	    R"([{"id":"send","type":"outbound-rtp","timestamp":3000000,"bytesSent":6000}])");
 	ASSERT_EQ(second.streams.size(), 1u);
 	ASSERT_TRUE(second.streams[0].bitrate_bps.has_value());
 	EXPECT_DOUBLE_EQ(*second.streams[0].bitrate_bps, 20000.0);
 
-	auto reset =
-	    monitor.Sample(R"([{"id":"send","type":"outbound-rtp","timestamp":4000,"bytesSent":10}])");
+	auto reset = monitor.Sample(
+	    R"([{"id":"send","type":"outbound-rtp","timestamp":4000000,"bytesSent":10}])");
 	ASSERT_EQ(reset.streams.size(), 1u);
 	EXPECT_FALSE(reset.streams[0].bitrate_bps.has_value());
 
 	monitor.Reset();
-	auto after_reset =
-	    monitor.Sample(R"([{"id":"send","type":"outbound-rtp","timestamp":5000,"bytesSent":100}])");
+	auto after_reset = monitor.Sample(
+	    R"([{"id":"send","type":"outbound-rtp","timestamp":5000000,"bytesSent":100}])");
 	EXPECT_FALSE(after_reset.streams[0].bitrate_bps.has_value());
 }
 

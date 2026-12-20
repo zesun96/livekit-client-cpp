@@ -159,7 +159,8 @@ RTCStatsSnapshot ParseRTCStatsReport(std::string_view report_json) noexcept {
 				stats.kind = StringValue(object, "mediaType");
 			}
 			stats.rid = StringValue(object, "rid");
-			stats.timestamp_ms = DoubleValue(object, "timestamp").value_or(0.0);
+			// Native RTCStats::ToJson writes timestamp_.us(). Expose milliseconds to callers.
+			stats.timestamp_ms = DoubleValue(object, "timestamp").value_or(0.0) / 1000.0;
 			stats.bytes = UnsignedValue(
 			    object, stats.direction == RTCStatsDirection::Send ? "bytesSent" : "bytesReceived");
 			stats.packets = UnsignedValue(object, stats.direction == RTCStatsDirection::Send
