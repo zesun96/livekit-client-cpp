@@ -10,7 +10,7 @@ A C++20 client SDK for [LiveKit](https://livekit.io/), with a native C++ API and
 | GNU/Linux | x86-64 source builds with GCC and X11 |
 | Apple macOS | Planned |
 | iOS | Planned |
-| Android | Planned |
+| Android | Experimental [NDK and Java builds](pkg/android/README.md) for arm64-v8a and x86_64, API 26+ |
 
 > [!IMPORTANT]
 > **Windows DLL ABI:** The stable binary boundary of the prebuilt Windows DLL package is the C API
@@ -45,7 +45,9 @@ See [SDK features](docs/FEATURES.md) for capability boundaries and advanced beha
 
 ## Quick start
 
-Run the commands from the SDK repository root. Both platforms use C++20, CMake, a matching
+For Android, follow the [Android build and packaging guide](pkg/android/BUILDING.md).
+
+Run desktop commands from the SDK repository root. Windows and Linux use C++20, CMake, a matching
 libwebrtc package, and the [media-capture](https://github.com/zesun96/media-capture) source tree
 checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another location.
 

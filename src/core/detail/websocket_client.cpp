@@ -18,6 +18,15 @@
 #include "websocket_client.h"
 #include "logging.h"
 
+#if defined(__ANDROID__) && defined(LWS_WITH_MBEDTLS)
+#include <dirent.h>
+#include <fstream>
+#include <iterator>
+#include <mbedtls/x509_crt.h>
+#include <memory>
+#include <string_view>
+#endif
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -32,6 +41,45 @@ namespace livekit {
 namespace core {
 
 namespace {
+
+#if defined(__ANDROID__) && defined(LWS_WITH_MBEDTLS)
+const std::string& AndroidRoots() {
+	static const auto roots = [] {
+		std::string result;
+		for (const char* path :
+		     {"/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"}) {
+			std::unique_ptr<DIR, decltype(&closedir)> dir(opendir(path), closedir);
+			if (!dir)
+				continue;
+			while (auto* item = readdir(dir.get())) {
+				if (item->d_name[0] == '.')
+					continue;
+				std::ifstream file(std::string(path) + "/" + item->d_name);
+				if (!file)
+					continue;
+				std::string pem(std::istreambuf_iterator<char>(file), {});
+				const auto begin = pem.find("-----BEGIN CERTIFICATE-----");
+				constexpr std::string_view end_marker = "-----END CERTIFICATE-----";
+				const auto end = pem.find(end_marker);
+				if (begin == std::string::npos || end == std::string::npos || end < begin)
+					continue;
+				pem = pem.substr(begin, end - begin + end_marker.size()) + "\n";
+				mbedtls_x509_crt parsed;
+				mbedtls_x509_crt_init(&parsed);
+				const int rc = mbedtls_x509_crt_parse(
+				    &parsed, reinterpret_cast<const unsigned char*>(pem.c_str()), pem.size() + 1);
+				mbedtls_x509_crt_free(&parsed);
+				if (rc == 0)
+					result += pem;
+			}
+			if (!result.empty())
+				break;
+		}
+		return result;
+	}();
+	return roots;
+}
+#endif
 
 constexpr std::size_t kMaxWebsocketMessageBytes = 16U * 1024U * 1024U;
 
@@ -110,6 +158,13 @@ WebsocketClient::WebsocketClient(const WebsocketConnectionOptions& connection_op
 	info.options = LWS_SERVER_OPTION_VALIDATE_UTF8;
 	if (ws_uri_.is_secure()) {
 		info.options |= LWS_SERVER_OPTION_DO_SSL_GLOBAL_INIT;
+#if defined(__ANDROID__) && defined(LWS_WITH_MBEDTLS)
+		const auto& roots = AndroidRoots();
+		if (roots.empty())
+			throw std::runtime_error("Android system CA certificates unavailable");
+		info.client_ssl_ca_mem = roots.data();
+		info.client_ssl_ca_mem_len = static_cast<unsigned int>(roots.size());
+#endif
 	}
 	info.user =
 	    this; // this is used in the callback_wrapper (lws_context_user(lws_get_context(wsi)))

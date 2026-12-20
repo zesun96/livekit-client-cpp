@@ -16,6 +16,14 @@
 #include <vector>
 
 namespace {
+jint AttachToVM(JavaVM* vm, JNIEnv** env) {
+#if defined(__ANDROID__)
+	return vm->AttachCurrentThread(env, nullptr);
+#else
+	return vm->AttachCurrentThread(reinterpret_cast<void**>(env), nullptr);
+#endif
+}
+
 template <typename Record> struct RecordQueue {
 	std::mutex mutex;
 	std::deque<Record> records;
@@ -303,7 +311,7 @@ void event(RoomHandle* h, int kind, int value = 0, const lk_participant_info_t* 
 	JNIEnv* env = nullptr;
 	bool attached = false;
 	if (h->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_EDETACHED) {
-		if (h->vm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) != JNI_OK)
+		if (AttachToVM(h->vm, &env) != JNI_OK)
 			return;
 		attached = true;
 	}
@@ -341,7 +349,7 @@ void deliver(RoomHandle* h, const std::function<void(JNIEnv*)>& invoke) {
 	JNIEnv* env = nullptr;
 	bool attached = false;
 	if (h->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_EDETACHED) {
-		if (h->vm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) != JNI_OK)
+		if (AttachToVM(h->vm, &env) != JNI_OK)
 			return;
 		attached = true;
 	}
@@ -1658,7 +1666,7 @@ int reconnect_policy_callback(void* user_data, const lk_reconnect_context_t* con
 	JNIEnv* env = nullptr;
 	bool attached = false;
 	if (h->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_EDETACHED) {
-		if (h->vm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) != JNI_OK)
+		if (AttachToVM(h->vm, &env) != JNI_OK)
 			return 0;
 		attached = true;
 	}
@@ -1712,7 +1720,7 @@ lk_status_t token_source_callback(void* user_data, const lk_token_source_fetch_o
 	bool attached = false;
 	jint env_status = h->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
 	if (env_status == JNI_EDETACHED) {
-		if (h->vm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) != JNI_OK)
+		if (AttachToVM(h->vm, &env) != JNI_OK)
 			return LK_STATUS_EXCEPTION;
 		attached = true;
 	} else if (env_status != JNI_OK)
@@ -1849,7 +1857,7 @@ lk_rpc_handler_result_t rpc_handler(void* user_data, const lk_rpc_invocation_t* 
 	JNIEnv* env = nullptr;
 	bool attached = false;
 	if (h->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_EDETACHED) {
-		if (h->vm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) != JNI_OK)
+		if (AttachToVM(h->vm, &env) != JNI_OK)
 			return {nullptr, LK_RPC_ERROR_APPLICATION_ERROR, "Failed to attach JVM thread",
 			        nullptr};
 		attached = true;
