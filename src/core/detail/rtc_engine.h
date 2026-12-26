@@ -295,6 +295,7 @@ private:
 	std::mutex e2ee_mutex_;
 	E2EEManager* e2ee_manager_ = nullptr;
 	std::string e2ee_local_identity_;
+	std::mutex join_setup_mutex_;
 	mutable std::mutex session_lock_;
 	mutable std::mutex signal_client_lock_;
 	std::shared_ptr<SignalClient> signal_client_;
