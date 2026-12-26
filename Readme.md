@@ -8,8 +8,8 @@ A C++20 client SDK for [LiveKit](https://livekit.io/), with a native C++ API and
 | --- | --- |
 | Microsoft Windows | Supported; prebuilt DLLs guarantee the C ABI only |
 | GNU/Linux | x86-64 source builds with GCC and X11 |
-| Apple macOS | Planned |
-| iOS | Planned |
+| Apple macOS | Experimental [arm64 static SDK](docs/APPLE.md), macOS 13+ |
+| iOS | Experimental [arm64 device and simulator builds](docs/APPLE.md), iOS 16+ |
 | Android | Experimental [NDK and Java builds](pkg/android/README.md) for arm64-v8a and x86_64, API 26+ |
 
 > [!IMPORTANT]

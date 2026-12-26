@@ -76,6 +76,17 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/LiveKitClientTargets.cmake")
 
+if(APPLE AND TARGET LiveKitClient::media_capture_video)
+  foreach(component IN ITEMS camera screen)
+    if(NOT TARGET media_capture::${component})
+      add_library(media_capture::${component} ALIAS LiveKitClient::media_capture_video)
+    endif()
+  endforeach()
+  if(NOT TARGET media_capture::audio)
+    add_library(media_capture::audio ALIAS LiveKitClient::media_capture_audio)
+  endif()
+endif()
+
 if(TARGET LiveKitClient::livekitclient)
   set_property(TARGET LiveKitClient::livekitclient PROPERTY
     MAP_IMPORTED_CONFIG_RELWITHDEBINFO Release)

@@ -1,4 +1,8 @@
 set(miniaudio "${LKC_APPLE_PREFIX}/miniaudio")
+if(IOS)
+  # miniaudio configures AVAudioSession using the Objective-C API.
+  set_source_files_properties("${miniaudio}/miniaudio.c" PROPERTIES LANGUAGE OBJC)
+endif()
 add_library(media_capture_audio STATIC
   "${miniaudio}/miniaudio.c"
   "${MEDIA_CAPTURE_ROOT}/src/audio/miniaudio_audio_capture.cpp"

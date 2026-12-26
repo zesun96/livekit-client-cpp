@@ -50,9 +50,15 @@ jobs:
             -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DLIBWEBRTC_USE_H264=OFF -DLKC_APPLE_BUILD_SMOKE=ON
           cmake --build out/native --target apple_consumer --parallel 3 -- -k 10
           if [[ "$SDK" == macosx ]]; then out/native/apple_consumer; fi
+          cmake --install out/native --prefix "$PWD/out/installed"
+          cmake -S test/consumer -B out/consumer -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$SDK" --show-sdk-path)" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 "${args[@]}" \
+            -DLiveKitClient_DIR="$PWD/out/installed/lib/cmake/LiveKitClient"
+          cmake --build out/consumer --parallel 3
+          if [[ "$SDK" == macosx ]]; then out/consumer/livekit_consumer_smoke; fi
       - name: Package native SDK
         run: |
-          cmake --install out/native --prefix "$PWD/out/installed"
           tar czf "out/livekit-$SDK-arm64.tar.gz" -C out/installed .
       - uses: actions/upload-artifact@v4
         with:
