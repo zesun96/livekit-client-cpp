@@ -59,6 +59,11 @@ On Linux and Windows, call `livekit::core::EnumerateCameraModes(device_id)` with
 input ID from `EnumerateMediaDevices()` to obtain resolution, FPS and pixel format combinations.
 For 1280x720 at 30 FPS, prefer a device offering MJPG at that rate. Raw YUYV modes can have
 lower frame rates. Unsupported backends return an empty list.
+
+For hotplug handling, keep a `MediaDeviceMonitor` on a worker timer. When `Poll()` returns true,
+read `Devices()` to update selectors and check active IDs. The application decides whether to
+switch to the new default or stop a disconnected input.
+
 Install the build tools and development libraries on Ubuntu with the following command.
 
 ```bash
