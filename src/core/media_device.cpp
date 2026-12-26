@@ -18,6 +18,7 @@
 
 #include "../capture/audio_capture_adapter.h"
 #include "../capture/camera_capture_adapter.h"
+#include <media_capture/camera_device.h>
 #include <utility>
 #include <vector>
 
@@ -48,6 +49,19 @@ std::vector<MediaDeviceInfo> EnumerateMediaDevices() {
 	EnumerateAudioDevices(devices);
 	EnumerateVideoInputs(devices);
 	return devices;
+}
+
+std::vector<CameraMode> EnumerateCameraModes(const std::string& device_id) {
+	std::vector<CameraMode> modes;
+#if defined(MEDIA_CAPTURE_HAS_CAMERA_MODES) && !defined(__APPLE__) && !defined(__ANDROID__)
+	for (auto& mode : media_capture::EnumerateCameraModes(device_id)) {
+		modes.push_back(
+		    {mode.width, mode.height, mode.frames_per_second, std::move(mode.format)});
+	}
+#else
+	(void)device_id;
+#endif
+	return modes;
 }
 
 } // namespace livekit::core

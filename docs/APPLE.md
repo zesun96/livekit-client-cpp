@@ -2,7 +2,7 @@
 
 Use a Mac with Xcode, CMake, Ninja and a sibling checkout of
 [media-capture](https://github.com/zesun96/media-capture) at
-`a7f173b27f433487709c0eba7e48d99c874b46bc`. The
+`1bb6318ae02bc36d6a1b353741e250b856c7f7aa`. The
 [Apple native SDK workflow](../.github/workflows/apple-native.yml) creates one
 static package per Apple SDK. The device and simulator packages target different
 platforms even when both use arm64.

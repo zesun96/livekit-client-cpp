@@ -38,6 +38,18 @@ struct MediaDeviceInfo {
 	bool is_default = false;
 };
 
+struct CameraMode {
+	std::uint32_t width;
+	std::uint32_t height;
+	std::uint32_t frames_per_second;
+	std::string format;
+	bool operator==(const CameraMode&) const = default;
+};
+
+// Pass a VideoInput id or an empty string for the first camera. Queries native modes without
+// starting a stream. An unavailable camera or unsupported backend returns no modes.
+std::vector<CameraMode> EnumerateCameraModes(const std::string& device_id = {});
+
 struct AudioPlaybackStats {
 	std::uint64_t queued_frames = 0;
 	std::uint64_t played_frames = 0;
