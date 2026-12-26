@@ -49,7 +49,13 @@ class CRoomEvents;
 
 struct AsyncRpcTask {
 	std::atomic_bool completed{false};
-	std::jthread worker;
+	std::thread worker;
+
+	~AsyncRpcTask() {
+		if (worker.joinable()) {
+			worker.join();
+		}
+	}
 };
 
 struct RoomHandleState {
@@ -7575,8 +7581,8 @@ lk_status_t lk_room_perform_rpc_async(lk_room_t* room, const lk_rpc_perform_opti
 		auto* task_pointer = task.get();
 		auto state = room->state;
 		task->worker =
-		    std::jthread([task_pointer, state = std::move(state), participant,
-		                  params = std::move(params), callback, user_data, room]() mutable {
+		    std::thread([task_pointer, state = std::move(state), participant,
+		                 params = std::move(params), callback, user_data, room]() mutable {
 			    lk_rpc_result_t result;
 			    result.result = participant->PerformRpc(params);
 			    if (state->alive.load()) {

@@ -1,0 +1,38 @@
+name: Apple core utilities
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/apple-preview]
+    paths: ['test/unit/**']
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [macosx, iphonesimulator, iphoneos]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure standalone utilities
+        env:
+          SDK: ${{ matrix.sdk }}
+        run: |
+          args=(-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_SYSROOT="$SDK")
+          if [[ "$SDK" != macosx ]]; then
+            # Cross-built tests cannot be enumerated by executing them on the Mac.
+            args+=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
+                   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+                   -DCMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST)
+          fi
+          cmake -S test/unit/core_utils -B out/apple-core -G Xcode "${args[@]}"
+      - name: Compile and link the core tests
+        run: cmake --build out/apple-core --config Release --target livekit_core_utils_tests -- -sdk ${{ matrix.sdk }}
+      - name: Run macOS unit tests
+        if: matrix.sdk == 'macosx'
+        run: ctest --test-dir out/apple-core -C Release -L unit --no-tests=error --output-on-failure

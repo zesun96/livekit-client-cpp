@@ -426,9 +426,19 @@ int32_t AudioDevice::EnableBuiltInAGC(bool enable) { return 0; }
 int32_t AudioDevice::EnableBuiltInNS(bool enable) { return 0; }
 
 #if defined(WEBRTC_IOS)
-int AudioDevice::GetPlayoutAudioParameters(webrtc::AudioParameters* params) const { return 0; }
+int AudioDevice::GetPlayoutAudioParameters(webrtc::AudioParameters* params) const {
+	if (!params)
+		return -1;
+	params->reset(kSampleRate, kChannels, static_cast<size_t>(kSamplesPer10Ms));
+	return 0;
+}
 
-int AudioDevice::GetRecordAudioParameters(webrtc::AudioParameters* params) const { return 0; }
+int AudioDevice::GetRecordAudioParameters(webrtc::AudioParameters* params) const {
+	if (!params)
+		return -1;
+	params->reset(kSampleRate, 1, static_cast<size_t>(kSamplesPer10Ms));
+	return 0;
+}
 #endif // WEBRTC_IOS
 
 } // namespace core
