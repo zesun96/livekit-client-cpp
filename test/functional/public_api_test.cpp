@@ -75,6 +75,23 @@ TEST(PublicApiTest, ExposesSemanticVersion) {
 	}));
 }
 
+TEST(PublicApiTest, DeviceMonitorDetectsHotplugAndDefaultChanges) {
+	MediaDeviceMonitor monitor;
+	MediaDeviceInfo mic{"mic", "Microphone", MediaDeviceKind::AudioInput, true};
+	MediaDeviceInfo camera{"cam", "USB", MediaDeviceKind::VideoInput, false};
+	EXPECT_TRUE(monitor.Update({}));
+	EXPECT_FALSE(monitor.Update({}));
+	EXPECT_TRUE(monitor.Update({mic, camera}));
+	EXPECT_FALSE(monitor.Update({camera, mic}));
+	mic.is_default = false;
+	EXPECT_TRUE(monitor.Update({camera, mic}));
+	EXPECT_TRUE(monitor.Update({mic}));
+	ASSERT_EQ(monitor.Devices().size(), 1u);
+	EXPECT_EQ(monitor.Devices().front(), mic);
+	EXPECT_TRUE(monitor.Update({mic, camera}));
+	EXPECT_TRUE(monitor.Update({}));
+}
+
 TEST(PublicApiTest, MissingCameraHasNoModes) {
 	EXPECT_TRUE(EnumerateCameraModes("missing-camera-for-public-api-test").empty());
 }

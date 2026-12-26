@@ -36,6 +36,7 @@ struct MediaDeviceInfo {
 	std::string label;
 	MediaDeviceKind kind = MediaDeviceKind::AudioInput;
 	bool is_default = false;
+	bool operator==(const MediaDeviceInfo&) const = default;
 };
 
 struct CameraMode {
@@ -64,6 +65,21 @@ struct AudioPlaybackStats {
 // the host has no devices or device access is unavailable. This function does not request capture
 // permission and does not initialize or change the device used by an existing room.
 std::vector<MediaDeviceInfo> EnumerateMediaDevices();
+
+// Poll from a single owner (for example, a worker timer). The first snapshot, including an
+// empty one, is a change. Later snapshots report additions, removals and routing/label changes.
+// No device is opened and no capture is started or switched by this monitor.
+#define LKC_HAS_MEDIA_DEVICE_MONITOR 1
+class MediaDeviceMonitor {
+public:
+	bool Poll();
+	bool Update(std::vector<MediaDeviceInfo> devices);
+	const std::vector<MediaDeviceInfo>& Devices() const noexcept { return devices_; }
+
+private:
+	bool initialized_ = false;
+	std::vector<MediaDeviceInfo> devices_;
+};
 
 } // namespace livekit::core
 

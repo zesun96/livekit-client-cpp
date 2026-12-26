@@ -18,6 +18,7 @@
 
 #include "../capture/audio_capture_adapter.h"
 #include "../capture/camera_capture_adapter.h"
+#include <algorithm>
 #include <media_capture/camera_device.h>
 #include <utility>
 #include <vector>
@@ -62,6 +63,18 @@ std::vector<CameraMode> EnumerateCameraModes(const std::string& device_id) {
 	(void)device_id;
 #endif
 	return modes;
+}
+
+bool MediaDeviceMonitor::Poll() { return Update(EnumerateMediaDevices()); }
+
+bool MediaDeviceMonitor::Update(std::vector<MediaDeviceInfo> devices) {
+	if (initialized_ && std::is_permutation(devices.begin(), devices.end(), devices_.begin(),
+	                                      devices_.end())) {
+		return false;
+	}
+	devices_ = std::move(devices);
+	initialized_ = true;
+	return true;
 }
 
 } // namespace livekit::core
