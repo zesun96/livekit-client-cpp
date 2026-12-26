@@ -292,6 +292,10 @@ livekit::JoinResponse RtcEngine::ConnectTransport(const std::string& url, const 
 		signal_client_ = signal_client;
 	}
 
+	// The server can send an offer and candidates immediately after the join response.
+	// Gate those callbacks until the session exists, without holding session_lock_
+	// during the network wait. The join response itself does not need this mutex.
+	std::lock_guard<std::mutex> setup(join_setup_mutex_);
 	livekit::JoinResponse response = signal_client->Connect();
 	if (!response.has_room() || recovery_stop_) {
 		return {};
@@ -1731,7 +1735,7 @@ void RtcEngine::OnOffer(std::unique_ptr<webrtc::SessionDescriptionInterface> off
 	                      std::function<std::string()>>>
 	    receiving_tracks;
 	{
-		std::lock_guard<std::mutex> guard(session_lock_);
+		std::scoped_lock guard(join_setup_mutex_, session_lock_);
 		if (rtc_session_) {
 			auto answer = rtc_session_->CreateSubscriberAnswerFromOffer(std::move(offer));
 			if (answer) {
@@ -1819,7 +1823,7 @@ void RtcEngine::OnRoomMoved(const livekit::RoomMovedResponse& response) {
 }
 
 void RtcEngine::OnTrickle(std::string& candidate, livekit::SignalTarget target) {
-	std::lock_guard<std::mutex> guard(session_lock_);
+	std::scoped_lock guard(join_setup_mutex_, session_lock_);
 	if (rtc_session_) {
 		rtc_session_->AddIceCandidate(candidate, target);
 	}
