@@ -54,15 +54,17 @@ checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another locat
 ### GNU/Linux x86-64
 
 The Release build was tested on Ubuntu 26.10 with GCC 15, Protobuf 3.21.12, and
-`media-capture` revision `a7f173b`. Use matching versions of `protoc` and `libprotobuf`.
-For USB cameras, use a device that supports a raw V4L2 format such as YUYV. The capture
-backend cannot decode MJPEG-only input.
+`media-capture` revision `1bb6318`. Use matching versions of `protoc` and `libprotobuf`.
+On Linux and Windows, call `livekit::core::EnumerateCameraModes(device_id)` with a video
+input ID from `EnumerateMediaDevices()` to obtain resolution, FPS and pixel format combinations.
+For 1280?720 at 30 FPS, prefer a device offering MJPG at that rate. Raw YUYV modes can have
+lower frame rates. Unsupported backends return an empty list.
 Install the build tools and development libraries on Ubuntu with the following command.
 
 ```bash
 sudo apt install build-essential binutils cmake ninja-build git curl unzip pkg-config \
   protobuf-compiler libprotobuf-dev libwebsockets-dev libuv1-dev libssl-dev libcap-dev zlib1g-dev \
-  libasound2-dev libpulse-dev libx11-dev libxext-dev libxfixes-dev libxtst-dev libxinerama-dev
+  libjpeg-dev libasound2-dev libpulse-dev libx11-dev libxext-dev libxfixes-dev libxtst-dev libxinerama-dev
 ```
 
 Download and verify the [H264-enabled WebRTC package for Linux x64](https://github.com/livekit/rust-sdks/releases/tag/webrtc-b9233c3-2).

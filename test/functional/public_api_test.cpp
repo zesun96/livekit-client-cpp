@@ -75,6 +75,10 @@ TEST(PublicApiTest, ExposesSemanticVersion) {
 	}));
 }
 
+TEST(PublicApiTest, MissingCameraHasNoModes) {
+	EXPECT_TRUE(EnumerateCameraModes("missing-camera-for-public-api-test").empty());
+}
+
 TEST(PublicApiTest, EnumeratesMediaDevicesWithoutChangingClientState) {
 	const auto devices = EnumerateMediaDevices();
 	for (const auto& device : devices) {
