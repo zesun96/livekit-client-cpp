@@ -24,6 +24,9 @@ else()
 endif()
 
 set(LKC_PACKAGE_ARCH "${CMAKE_GENERATOR_PLATFORM}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  set(LKC_PACKAGE_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+endif()
 if(LKC_PACKAGE_ARCH STREQUAL "")
   if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(LKC_PACKAGE_ARCH "x64")
@@ -380,7 +383,11 @@ target_include_directories(livekitclient PRIVATE
 target_include_directories(livekitclient PRIVATE ${PROTOBUF_INCLUDE_DIRS})
 
 target_link_directories(livekitclient PRIVATE ${libwebrtc_SOURCE_DIR}/lib)
-if(APPLE OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(APPLE)
+  target_link_libraries(livekitclient PRIVATE
+    "$<BUILD_INTERFACE:protobuf::libprotobuf>" "$<INSTALL_INTERFACE:LiveKitClient::protobuf>"
+    "$<BUILD_INTERFACE:${libwebrtc_SOURCE_DIR}/lib/libwebrtc.a>" "$<INSTALL_INTERFACE:LiveKitClient::webrtc>")
+elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Resolve the generated messages against the runtime matching protoc before the
   # linker searches libwebrtc.a, which may contain an incompatible Protobuf.
   target_link_libraries(livekitclient PRIVATE protobuf::libprotobuf webrtc)
@@ -410,12 +417,12 @@ elseif(APPLE)
     ABSL_ALLOCATOR_NOTHROW=1)
   set(apple_frameworks Foundation AVFoundation AudioToolbox CoreAudio CoreMedia
     CoreVideo CoreGraphics QuartzCore VideoToolbox Network Security SystemConfiguration
-    CFNetwork CoreFoundation Metal)
+    CFNetwork CoreFoundation Metal MetalKit IOSurface)
   if(IOS)
     target_compile_definitions(livekitclient PRIVATE WEBRTC_IOS)
-    list(APPEND apple_frameworks UIKit)
+    list(APPEND apple_frameworks UIKit OpenGLES GLKit)
   else()
-    list(APPEND apple_frameworks AppKit ApplicationServices IOKit CoreServices ScreenCaptureKit)
+    list(APPEND apple_frameworks AppKit ApplicationServices IOKit CoreServices ScreenCaptureKit OpenGL)
   endif()
   foreach(framework IN LISTS apple_frameworks)
     target_link_libraries(livekitclient PRIVATE "-framework ${framework}")
@@ -524,6 +531,12 @@ if(EXISTS "${libwebrtc_SOURCE_DIR}/VERSIONS")
     RENAME WEBRTC_VERSIONS)
 endif()
 
+if(APPLE AND NOT BUILD_SHARED_LIBS)
+  install(FILES "${LKC_APPLE_PREFIX}/lib/libprotobuf.a" "${libwebrtc_SOURCE_DIR}/lib/libwebrtc.a"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+  install(FILES "${libwebrtc_SOURCE_DIR}/LICENSE.md"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/livekit-client-cpp" RENAME WEBRTC_LICENSE.md)
+endif()
 if(WIN32 AND NOT BUILD_SHARED_LIBS)
   install(FILES "${libwebrtc_SOURCE_DIR}/lib/webrtc.lib"
     DESTINATION "${LKC_INSTALL_LIBDIR}")

@@ -25,12 +25,18 @@ jobs:
           repository: zesun96/media-capture
           ref: a7f173b27f433487709c0eba7e48d99c874b46bc
           path: out/media-capture
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
+        id: deps
         with:
           path: out/deps
           key: native-${{ matrix.sdk }}-${{ hashFiles('pkg/apple/prepare.sh') }}
       - name: Fetch native WebRTC and build Protobuf
         run: bash pkg/apple/prepare.sh "$SDK" "$PWD/out/deps"
+      - uses: actions/cache/save@v5
+        if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          path: out/deps
+          key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Compile and link
         run: |
           args=(-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0)
@@ -44,3 +50,12 @@ jobs:
             -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DLIBWEBRTC_USE_H264=OFF -DLKC_APPLE_BUILD_SMOKE=ON
           cmake --build out/native --target apple_consumer --parallel 3 -- -k 10
           if [[ "$SDK" == macosx ]]; then out/native/apple_consumer; fi
+      - name: Package native SDK
+        run: |
+          cmake --install out/native --prefix "$PWD/out/installed"
+          tar czf "out/livekit-$SDK-arm64.tar.gz" -C out/installed .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-${{ matrix.sdk }}-arm64
+          path: out/livekit-*.tar.gz
+          retention-days: 7
