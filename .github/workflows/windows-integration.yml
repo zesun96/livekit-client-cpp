@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: zesun96/media-capture
-          ref: 18fcc987b0d1f2c0a86750de24f571a8b0508d04
+          ref: 93c34d046ae712c2ecaa25bb67226ebff7a2d739
           path: source/media-capture
 
       - name: Check out vcpkg
