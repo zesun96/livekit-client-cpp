@@ -57,7 +57,7 @@ The Release build was tested on Ubuntu 26.10 with GCC 15, Protobuf 3.21.12, and
 `media-capture` revision `1bb6318`. Use matching versions of `protoc` and `libprotobuf`.
 On Linux and Windows, call `livekit::core::EnumerateCameraModes(device_id)` with a video
 input ID from `EnumerateMediaDevices()` to obtain resolution, FPS and pixel format combinations.
-For 1280?720 at 30 FPS, prefer a device offering MJPG at that rate. Raw YUYV modes can have
+For 1280x720 at 30 FPS, prefer a device offering MJPG at that rate. Raw YUYV modes can have
 lower frame rates. Unsupported backends return an empty list.
 Install the build tools and development libraries on Ubuntu with the following command.
 
