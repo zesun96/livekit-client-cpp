@@ -54,7 +54,7 @@ checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another locat
 ### GNU/Linux x86-64
 
 The Release build was tested on Ubuntu 26.10 with GCC 15, Protobuf 3.21.12, and
-`media-capture` revision `1bb6318`. Use matching versions of `protoc` and `libprotobuf`.
+`media-capture` revision `e169796`. Use matching versions of `protoc` and `libprotobuf`.
 On Linux and Windows, call `livekit::core::EnumerateCameraModes(device_id)` with a video
 input ID from `EnumerateMediaDevices()` to obtain resolution, FPS and pixel format combinations.
 For 1280x720 at 30 FPS, prefer a device offering MJPG at that rate. Raw YUYV modes can have
@@ -64,11 +64,17 @@ For hotplug handling, keep a `MediaDeviceMonitor` on a worker timer. When `Poll(
 read `Devices()` to update selectors and check active IDs. The application decides whether to
 switch to the new default or stop a disconnected input.
 
+On Wayland, start the `portal:desktop` source only after the user requests sharing.
+The system picker selects a screen or window. Wait for the first frame before publishing.
+The source reports zero dimensions before selection. Use `-DMEDIA_CAPTURE_WAYLAND=OFF`
+for X11-only builds without the desktop portal and GStreamer development packages.
+
 Install the build tools and development libraries on Ubuntu with the following command.
 
 ```bash
 sudo apt install build-essential binutils cmake ninja-build git curl unzip pkg-config \
   protobuf-compiler libprotobuf-dev libwebsockets-dev libuv1-dev libssl-dev libcap-dev zlib1g-dev \
+  libportal-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-pipewire \
   libjpeg-dev libasound2-dev libpulse-dev libx11-dev libxext-dev libxfixes-dev libxtst-dev libxinerama-dev
 ```
 

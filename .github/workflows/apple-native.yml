@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: zesun96/media-capture
-          ref: 1bb6318ae02bc36d6a1b353741e250b856c7f7aa
+          ref: e16979657973a817bdf50b42ec557ecc6ae6af6a
           path: out/media-capture
       - uses: actions/cache/restore@v5
         id: deps
