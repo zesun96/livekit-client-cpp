@@ -11,6 +11,21 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- Experimental native arm64 SDK builds for macOS and iOS, including the iOS simulator (#146).
+- Camera mode enumeration on Windows and Linux with MJPEG decoding and raw YUYV fallback (#148).
+- A polling media device monitor for hotplug and default device changes (#149).
+- Desktop and window sharing through the Wayland portal and PipeWire (#150).
+
+### Fixed
+
+- Preserve early session offers and ICE candidates during room setup (#147).
+- Join the Media Foundation capture worker after a read failure and negotiate the native
+  resolution before requesting converted video frames (#151, #152).
+
 ## [0.8.1] - 2026-12-20
 
 ### Added
@@ -247,7 +262,8 @@ bump commit because no local v0.1.0 tag exists; its entries include the initial 
 - 2025-04-08: Fix  serialize crash when sdp is empty; ([#30](https://github.com/zesun96/livekit-client-cpp/pull/30)) ([e1a34c2](https://github.com/zesun96/livekit-client-cpp/commit/e1a34c2b92ff178c59cb9a22fe38df86d4791fdf)).
 - 2025-01-19: fix lock conflict dependencies on OpenSSL introducing both WebSocket and WebRTC dependencies; ([#17](https://github.com/zesun96/livekit-client-cpp/pull/17)) ([fc20699](https://github.com/zesun96/livekit-client-cpp/commit/fc206995dc383a2e36c6c5f75faf62fde8a84eea)).
 
-[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/zesun96/livekit-client-cpp/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/zesun96/livekit-client-cpp/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/zesun96/livekit-client-cpp/compare/v0.6.0...v0.7.0
