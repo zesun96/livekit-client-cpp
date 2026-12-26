@@ -50,8 +50,8 @@ For Android, follow the [Android build and packaging guide](pkg/android/BUILDING
 Run desktop commands from the SDK repository root. Windows and Linux use C++20, CMake, a matching
 libwebrtc package, and the [media-capture](https://github.com/zesun96/media-capture) source tree
 checked out at `../media-capture`. Set `MEDIA_CAPTURE_ROOT` to use another location.
-On Windows, use media-capture `18fcc98` or later so the Media Foundation backend can
-shut down cleanly after a camera read failure.
+On Windows, use media-capture `93c34d0` or later so the Media Foundation backend can
+select the requested native resolution before conversion and shut down cleanly after a read failure.
 
 ### GNU/Linux x86-64
 
