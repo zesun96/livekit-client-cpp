@@ -136,6 +136,11 @@ TEST(PublicApiTest, RejectsUnknownSystemAudioOutputWithoutChangingExternalPcmSou
 TEST(PublicApiTest, EnumeratesAndValidatesScreenCaptureSources) {
 	for (const auto& source : EnumerateScreenCaptureSources()) {
 		EXPECT_FALSE(source.id.empty());
+		if (source.id == "portal:desktop") {
+			EXPECT_EQ(source.width, 0U);
+			EXPECT_EQ(source.height, 0U);
+			continue;
+		}
 		EXPECT_GT(source.width, 0U);
 		EXPECT_GT(source.height, 0U);
 	}

@@ -85,6 +85,9 @@ CameraVideoSourceInterface* CreateCameraVideoSource(CameraCaptureOptions options
 
 // Returns currently shareable monitors and windows. IDs are stable for the lifetime of the
 // corresponding OS source and can be passed to CreateScreenVideoSource().
+// On Wayland, "portal:desktop" has unknown (zero) dimensions. Starting it requests permission
+// asynchronously. Wait for nonzero Width() before publication or IsCapturing() == false on
+// cancellation. Do not start a portal source while generating previews.
 std::vector<ScreenCaptureSourceInfo> EnumerateScreenCaptureSources();
 // Creates and starts a monitor- or window-backed source. Returns nullptr when the source cannot be
 // opened or the requested frame rate is outside the supported 1-60 range.

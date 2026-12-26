@@ -621,8 +621,6 @@ TEST(CApiTest, OwnsScreenSourceSnapshotAndValidatesIndexes) {
 		EXPECT_EQ(lk_screen_source_list_info(sources, index, &info), LK_STATUS_OK);
 		EXPECT_GE(info.kind, LK_SCREEN_SOURCE_KIND_MONITOR);
 		EXPECT_LE(info.kind, LK_SCREEN_SOURCE_KIND_WINDOW);
-		EXPECT_GT(info.width, 0U);
-		EXPECT_GT(info.height, 0U);
 
 		const auto id_size = lk_screen_source_list_id(sources, index, nullptr, 0);
 		const auto label_size = lk_screen_source_list_label(sources, index, nullptr, 0);
@@ -631,6 +629,13 @@ TEST(CApiTest, OwnsScreenSourceSnapshotAndValidatesIndexes) {
 		std::vector<char> id(id_size);
 		std::vector<char> label(label_size);
 		EXPECT_EQ(lk_screen_source_list_id(sources, index, id.data(), id.size()), id_size);
+		if (std::string(id.data()) == "portal:desktop") {
+			EXPECT_EQ(info.width, 0U);
+			EXPECT_EQ(info.height, 0U);
+		} else {
+			EXPECT_GT(info.width, 0U);
+			EXPECT_GT(info.height, 0U);
+		}
 		EXPECT_EQ(lk_screen_source_list_label(sources, index, label.data(), label.size()),
 		          label_size);
 	}
