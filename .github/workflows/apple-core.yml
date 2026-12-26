@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [test/apple-preview]
+    paths: ['test/unit/**']
 
 permissions:
   contents: read

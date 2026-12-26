@@ -102,9 +102,21 @@ endif()
 
 include(FetchContent)
 include(cmake/Dependencies.cmake)
+if(APPLE)
+  enable_language(OBJCXX)
+  set(CMAKE_OBJCXX_STANDARD 20)
+  set(LKC_APPLE_PREFIX "" CACHE PATH "Apple dependencies prepared by pkg/apple/prepare.sh")
+  if(NOT EXISTS "${LKC_APPLE_PREFIX}/lib/libprotobuf.a" OR NOT USE_SYSTEM_PROTOBUF)
+    message(FATAL_ERROR "Set LKC_APPLE_PREFIX to the output of pkg/apple/prepare.sh and enable USE_SYSTEM_PROTOBUF")
+  endif()
+  set(LIBWEBRTC_ROOT "${LKC_APPLE_PREFIX}/webrtc" CACHE PATH "Native WebRTC package")
+  set(Protobuf_PROTOC_EXECUTABLE "${LKC_APPLE_PREFIX}/host/bin/protoc")
+endif()
 include(cmake/FindWebRTC.cmake)
 
-if(ANDROID AND NOT USE_SYSTEM_MEDIA_CAPTURE)
+if(APPLE AND NOT USE_SYSTEM_MEDIA_CAPTURE)
+  add_subdirectory(pkg/apple/media)
+elseif(ANDROID AND NOT USE_SYSTEM_MEDIA_CAPTURE)
   add_subdirectory(pkg/android/media)
 elseif(USE_SYSTEM_MEDIA_CAPTURE)
   find_package(media-capture CONFIG REQUIRED)
@@ -134,6 +146,10 @@ find_package(ZLIB REQUIRED)
 
 if(ANDROID)
   include(cmake/AndroidClient.cmake)
+elseif(APPLE)
+  # Foundation's NSURLSession handles WebSocket traffic and system certificate trust.
+  set(LKC_LIBWEBSOCKETS_TARGET "")
+  set(LKC_LIBUV_TARGET "")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(LIBWEBSOCKETS REQUIRED IMPORTED_TARGET libwebsockets)
@@ -152,12 +168,17 @@ else()
 endif()
 
 if(USE_SYSTEM_PROTOBUF)
-  if(ANDROID)
-    set(Protobuf_INCLUDE_DIR "${LKC_ANDROID_PREFIX}/include")
+  if(ANDROID OR APPLE)
+    if(APPLE)
+      set(lkc_protobuf_prefix "${LKC_APPLE_PREFIX}")
+    else()
+      set(lkc_protobuf_prefix "${LKC_ANDROID_PREFIX}")
+    endif()
+    set(Protobuf_INCLUDE_DIR "${lkc_protobuf_prefix}/include")
     set(Protobuf_INCLUDE_DIRS "${Protobuf_INCLUDE_DIR}")
     add_library(protobuf::libprotobuf STATIC IMPORTED)
     set_target_properties(protobuf::libprotobuf PROPERTIES
-      IMPORTED_LOCATION "${LKC_ANDROID_PREFIX}/lib/libprotobuf.a"
+      IMPORTED_LOCATION "${lkc_protobuf_prefix}/lib/libprotobuf.a"
       INTERFACE_INCLUDE_DIRECTORIES "${Protobuf_INCLUDE_DIR}")
   elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(Protobuf MODULE REQUIRED)
@@ -296,6 +317,12 @@ set(
 
 )
 
+if(APPLE)
+  list(REMOVE_ITEM LKC_CORE_SOURCE_FILES src/core/detail/websocket_client.cpp)
+  list(APPEND LKC_CORE_SOURCE_FILES pkg/apple/websocket_client.mm)
+  set_source_files_properties(pkg/apple/websocket_client.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+endif()
+
 add_library (livekitclient
 
   ${LKC_CORE_SOURCE_FILES}
@@ -307,7 +334,7 @@ add_library (livekitclient
 add_library(LiveKitClient::livekitclient ALIAS livekitclient)
 target_compile_features(livekitclient PUBLIC cxx_std_20)
 
-if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(APPLE OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Preserve logger/options.pb.* relative to the single protocol import root.
   if(NOT TARGET protobuf::protoc)
     message(FATAL_ERROR "Install protobuf-compiler or set Protobuf_PROTOC_EXECUTABLE")
@@ -353,7 +380,7 @@ target_include_directories(livekitclient PRIVATE
 target_include_directories(livekitclient PRIVATE ${PROTOBUF_INCLUDE_DIRS})
 
 target_link_directories(livekitclient PRIVATE ${libwebrtc_SOURCE_DIR}/lib)
-if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(APPLE OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Resolve the generated messages against the runtime matching protoc before the
   # linker searches libwebrtc.a, which may contain an incompatible Protobuf.
   target_link_libraries(livekitclient PRIVATE protobuf::libprotobuf webrtc)
@@ -375,6 +402,30 @@ target_link_libraries(livekitclient PRIVATE ${LKC_LIBWEBSOCKETS_TARGET} ${LKC_LI
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   include(cmake/LinuxWebRTC.cmake)
   lkc_configure_linux_webrtc(livekitclient)
+elseif(APPLE)
+  target_compile_definitions(livekitclient PRIVATE WEBRTC_MAC WEBRTC_POSIX
+    WEBRTC_ENABLE_PROTOBUF=0 WEBRTC_STRICT_FIELD_TRIALS=0 WEBRTC_HAVE_SCTP
+    WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE WEBRTC_ENCODER_PSNR_STATS
+    RTC_USE_LIBAOM_AV1_ENCODER RTC_DAV1D_IN_INTERNAL_DECODER_FACTORY RTC_ENABLE_H265
+    ABSL_ALLOCATOR_NOTHROW=1)
+  set(apple_frameworks Foundation AVFoundation AudioToolbox CoreAudio CoreMedia
+    CoreVideo CoreGraphics QuartzCore VideoToolbox Network Security SystemConfiguration
+    CFNetwork CoreFoundation Metal)
+  if(IOS)
+    target_compile_definitions(livekitclient PRIVATE WEBRTC_IOS)
+    list(APPEND apple_frameworks UIKit)
+  else()
+    list(APPEND apple_frameworks AppKit ApplicationServices IOKit CoreServices ScreenCaptureKit)
+  endif()
+  foreach(framework IN LISTS apple_frameworks)
+    target_link_libraries(livekitclient PRIVATE "-framework ${framework}")
+  endforeach()
+  target_link_libraries(livekitclient PRIVATE objc resolv)
+  option(LKC_APPLE_BUILD_SMOKE "Link a standalone SDK consumer" OFF)
+  if(LKC_APPLE_BUILD_SMOKE)
+    add_executable(apple_consumer test/consumer/main.cpp)
+    target_link_libraries(apple_consumer PRIVATE livekitclient)
+  endif()
 endif()
 
 if(LIBWEBRTC_USE_H264)

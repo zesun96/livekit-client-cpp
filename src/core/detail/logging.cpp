@@ -7,7 +7,9 @@
 
 #include "logging.h"
 
+#ifndef __APPLE__
 #include <libwebsockets.h>
+#endif
 #include <rtc_base/logging.h>
 
 #include <algorithm>
@@ -217,6 +219,7 @@ LogLevel FromWebRtcSeverity(webrtc::LoggingSeverity severity) {
 	return LogLevel::Debug;
 }
 
+#ifndef __APPLE__
 LogLevel FromWebSocketLevel(int level) {
 	if ((level & LLL_ERR) != 0) {
 		return LogLevel::Error;
@@ -248,6 +251,8 @@ int ToWebSocketMask(LogLevel level) {
 	return 0;
 }
 
+#endif
+
 class WebRtcLogSink final : public webrtc::LogSink {
 public:
 	void OnLogMessage(const std::string& message) override {
@@ -276,10 +281,13 @@ BackendState& Backends() {
 	return state;
 }
 
+#ifndef __APPLE__
 void WebSocketLogCallback(int level, const char* line) {
 	EmitLog(FromWebSocketLevel(level), LogSource::WebSocket,
 	        TrimLine(line == nullptr ? std::string{} : std::string(line)));
 }
+
+#endif
 
 } // namespace
 
@@ -337,7 +345,9 @@ void StartBackendLogging() {
 	webrtc::LogMessage::AddLogToStream(&backends.webrtc_sink,
 	                                   ToWebRtcSeverity(options.webrtc_level));
 	webrtc::LogMessage::LogToDebug(webrtc::LS_NONE);
+#ifndef __APPLE__
 	lws_set_log_level(ToWebSocketMask(options.websocket_level), WebSocketLogCallback);
+#endif
 }
 
 void RefreshBackendLogging() {
@@ -350,7 +360,9 @@ void RefreshBackendLogging() {
 	webrtc::LogMessage::RemoveLogToStream(&backends.webrtc_sink);
 	webrtc::LogMessage::AddLogToStream(&backends.webrtc_sink,
 	                                   ToWebRtcSeverity(options.webrtc_level));
+#ifndef __APPLE__
 	lws_set_log_level(ToWebSocketMask(options.websocket_level), WebSocketLogCallback);
+#endif
 }
 
 void StopBackendLogging() {
@@ -361,7 +373,9 @@ void StopBackendLogging() {
 	}
 	webrtc::LogMessage::RemoveLogToStream(&backends.webrtc_sink);
 	backends.active = false;
+#ifndef __APPLE__
 	lws_set_log_level(0, WebSocketLogCallback);
+#endif
 }
 
 LogMessage::LogMessage(LogLevel level, LogSource source, const char* file, int line)

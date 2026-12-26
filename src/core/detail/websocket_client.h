@@ -23,7 +23,9 @@
 #include "websocket_data.h"
 #include "websocket_uri.h"
 
+#ifndef __APPLE__
 #include <libwebsockets.h>
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -66,6 +68,10 @@ public:
 private:
 	friend class SignalClientTest;
 
+#ifdef __APPLE__
+	struct AppleSocket;
+	std::shared_ptr<AppleSocket> socket_;
+#else
 	static int callback_wrapper(struct lws* wsi, enum lws_callback_reasons reason, void* user,
 	                            void* in, size_t len);
 
@@ -109,6 +115,7 @@ private:
 	// websocket sending and receiving thread
 	std::thread service_thread_;
 	WebsocketUri ws_uri_;
+#endif
 };
 
 } // namespace core
